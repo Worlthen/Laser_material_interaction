@@ -74,7 +74,7 @@ def generate_process_report(material_name: str,
         intensity=intensity,
         material_name=material_name,
         material_props=material_props,
-        thresholds=thresholds.__dict__,
+        thresholds=thresholds,
         feature_size=feature_size,
         num_pulses=num_pulses,
         rep_rate=rep_rate
@@ -469,7 +469,7 @@ def generate_comparison_report(parameter_sets: list,
             intensity=params['intensity'],
             material_name=material_name,
             material_props=material_props,
-            thresholds=thresholds.__dict__
+            thresholds=thresholds
         )
         
         results.append({

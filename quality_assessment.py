@@ -14,6 +14,7 @@ from physics_calculations import (
     calculate_multiphoton_order,
     photon_energy_eV
 )
+from thresholds_database import ProcessingThresholds, get_thresholds
 
 
 def calculate_quality_total(wavelength: float,
@@ -21,7 +22,7 @@ def calculate_quality_total(wavelength: float,
                            intensity: float,
                            material_name: str,
                            material_props: dict,
-                           thresholds: dict,
+                           thresholds: ProcessingThresholds,
                            feature_size: float = 10e-6,
                            num_pulses: int = 1,
                            rep_rate: float = 1000) -> Dict:
@@ -144,7 +145,7 @@ def calculate_quality_total(wavelength: float,
 
 
 def calculate_intensity_quality(intensity: float,
-                                thresholds: dict,
+                                thresholds: ProcessingThresholds,
                                 pulse_duration: float) -> Dict:
     """
     Calculate quality factor based on intensity position in window
@@ -164,10 +165,10 @@ def calculate_intensity_quality(intensity: float,
         'optimal_intensity': 0.0
     }
     
-    I_mod = thresholds['I_modification']
-    I_abl = thresholds['I_ablation']
-    I_dam = thresholds['I_damage']
-    I_cat = thresholds['I_catastrophic']
+    I_mod = thresholds.I_modification
+    I_abl = thresholds.I_ablation
+    I_dam = thresholds.I_damage
+    I_cat = thresholds.I_catastrophic
     
     # Calculate optimal intensity (geometric mean)
     I_opt = np.sqrt(I_abl * I_dam)
@@ -287,7 +288,7 @@ def calculate_temporal_quality(pulse_duration: float,
         result['warnings'].append("Thermal diffusion active - significant HAZ")
     
     # Check critical constraint
-    tau_critical = thresholds.get('tau_critical', 1e-9)
+    tau_critical = thresholds.tau_critical
     if pulse_duration > tau_critical:
         result['quality'] *= 0.3  # Severe penalty
         result['warnings'].append(
@@ -296,8 +297,8 @@ def calculate_temporal_quality(pulse_duration: float,
         result['warnings'].append("Damage highly likely - STRONGLY recommend shorter pulses")
     
     # Check optimal range
-    if 'tau_optimal' in thresholds:
-        tau_min, tau_max = thresholds['tau_optimal']
+    if hasattr(thresholds, 'tau_optimal'):
+        tau_min, tau_max = thresholds.tau_optimal
         
         if tau_min <= pulse_duration <= tau_max:
             result['quality'] = max(result['quality'], 0.95)  # Boost if in optimal range
@@ -596,11 +597,11 @@ def generate_recommendations(assessment: Dict,
                     recommendations.extend([
                         "→ Issue: Intensity not optimal in window",
                         f"→ Adjust intensity toward optimal: {I_opt:.2e} W/cm²",
-                        f"→ Clean window: [{thresholds['I_ablation']:.1e}, {thresholds['I_damage']:.1e}] W/cm²"
+                        f"→ Clean window: [{thresholds.I_ablation:.1e}, {thresholds.I_damage:.1e}] W/cm²"
                     ])
                 
             elif component == 'Q_temporal':
-                tau_opt = thresholds.get('tau_optimal', (100e-15, 500e-15))
+                tau_opt = thresholds.tau_optimal if hasattr(thresholds, 'tau_optimal') else (100e-15, 500e-15)
                 recommendations.extend([
                     "→ Issue: Pulse duration not optimal",
                     f"→ Optimal range: {tau_opt[0]*1e15:.0f}-{tau_opt[1]*1e15:.0f} fs",
@@ -764,14 +765,8 @@ if __name__ == "__main__":
         'absorption_coeff': 1e5,
     }
     
-    thresholds = {
-        'I_modification': 1e12,
-        'I_ablation': 1e13,
-        'I_damage': 1e14,
-        'I_catastrophic': 5e14,
-        'tau_critical': 10e-12,
-        'tau_optimal': (50e-15, 500e-15),
-    }
+    # Retrieve thresholds for Glass
+    thresholds = get_thresholds('Glass')
     
     # Test case: Optimal femtosecond glass processing
     print("\nTest Case: Femtosecond Glass Processing")
@@ -797,75 +792,104 @@ if __name__ == "__main__":
     for component, value in assessment['components'].items():
         bar_length = int(value * 40)
         bar = '█' * bar_length + '░' * (40 - bar_length)
+if __name__ == "__main__":
+    # Placeholder values for testing
+    material_props = {
+        'name': 'Fused Silica',
+        'category': 'dielectric',
+        'bandgap': 9.0,
+        'refractive_index': 1.45,
+        'absorption_coefficient': {'800nm': 1.0},
+        'thermal_diffusivity': 8e-7,
+        'thermal_conductivity': 1.38,
+        'specific_heat': 740,
+        'density': 2200,
+        'sound_velocity': 5900,
+        'tau_e_phonon': 1e-11,
+        'incubation_parameter': 0.85,
+    }
+    thresholds = get_thresholds('Glass')
+    assessment = calculate_quality_total(
+        wavelength=800e-9,
+        pulse_duration=100e-15,
+        intensity=5e13,
+        material_name='Glass',
+        material_props=material_props,
+        thresholds=thresholds
+    )
+
+    for component, value in assessment['components'].items():
+        bar_length = int(value * 40)
+        bar = '█' * bar_length + '░' * (40 - bar_length)
         print(f"{component:20s} {value:.3f} │{bar}│")
-    
+
     print(f"\n{'REGIME INFORMATION'}")
     print(f"{'-'*70}")
     print(f"Regime: {assessment['regime']}")
-    
+
     print(f"\n{'EXPECTED QUALITY CHARACTERISTICS'}")
     print(f"{'-'*70}")
     print(f"HAZ: {assessment['interpretation']['expected_haz']}")
     print(f"Roughness: {assessment['interpretation']['expected_roughness']}")
     print(f"Production Ready: {assessment['interpretation']['production_ready']}")
-if assessment['warnings']:
-    print(f"\n{'WARNINGS'}")
-    print(f"{'-'*70}")
-    for warning in assessment['warnings']:
-        print(f"  ⚠ {warning}")
+    if assessment['warnings']:
+        print(f"\n{'WARNINGS'}")
+        print(f"{'-'*70}")
+        for warning in assessment['warnings']:
+            print(f"  ⚠ {warning}")
 
-if assessment['recommendations']:
-    print(f"\n{'RECOMMENDATIONS'}")
-    print(f"{'-'*70}")
-    for rec in assessment['recommendations']:
-        print(f"  {rec}")
+    if assessment['recommendations']:
+        print(f"\n{'RECOMMENDATIONS'}")
+        print(f"{'-'*70}")
+        for rec in assessment['recommendations']:
+            print(f"  {rec}")
 
-print("\n" + "="*70)
-print("PARAMETER SET COMPARISON")
-print("="*70)
+    print("\n" + "="*70)
+    print("PARAMETER SET COMPARISON")
+    print("="*70)
 
-# Compare multiple parameter sets
-parameter_sets = [
-    {
-        'name': 'Femtosecond optimal',
-        'wavelength': 800e-9,
-        'pulse_duration': 100e-15,
-        'intensity': 5e13,
-    },
-    {
-        'name': 'Femtosecond high intensity',
-        'wavelength': 800e-9,
-        'pulse_duration': 100e-15,
-        'intensity': 5e14,
-    },
-    {
-        'name': 'Picosecond',
-        'wavelength': 800e-9,
-        'pulse_duration': 10e-12,
-        'intensity': 5e13,
-    },
-    {
-        'name': 'Nanosecond (unsuitable)',
-        'wavelength': 800e-9,
-        'pulse_duration': 10e-9,
-        'intensity': 5e13,
-    },
-]
+    # Compare multiple parameter sets
+    parameter_sets = [
+        {
+            'name': 'Femtosecond optimal',
+            'wavelength': 800e-9,
+            'pulse_duration': 100e-15,
+            'intensity': 5e13,
+        },
+        {
+            'name': 'Femtosecond high intensity',
+            'wavelength': 800e-9,
+            'pulse_duration': 100e-15,
+            'intensity': 5e14,
+        },
+        {
+            'name': 'Picosecond',
+            'wavelength': 800e-9,
+            'pulse_duration': 10e-12,
+            'intensity': 5e13,
+        },
+        {
+            'name': 'Nanosecond (unsuitable)',
+            'wavelength': 800e-9,
+            'pulse_duration': 10e-9,
+            'intensity': 5e13,
+        },
+    ]
 
-comparison = compare_parameter_sets(
-    parameter_sets, 'Glass', material_props, thresholds
-)
+    comparison = compare_parameter_sets(
+        parameter_sets, 'Glass', material_props, thresholds
+    )
 
-print(f"\n{'Rank':<6} {'Q':<8} {'Description':<30}")
-print("-"*70)
-for i, result in enumerate(comparison['ranked_results'], 1):
-    params = result['parameters']
-    name = params.get('name', f'Set {i}')
-    Q = result['Q_total']
-    print(f"{i:<6} {Q:.3f}    {name:<30}")
+    print(f"\n{'Rank':<6} {'Q':<8} {'Description':<30}")
+    print("-"*70)
+    for i, result in enumerate(comparison['ranked_results'], 1):
+        params = result['parameters']
+        name = params.get('name', f'Set {i}')
+        Q = result['Q_total']
+        print(f"{i:<6} {Q:.3f}    {name:<30}")
 
-print(f"\nBest: {comparison['best_set']['parameters'].get('name', 'Unknown')}")
-print(f"  Q = {comparison['best_set']['Q_total']:.3f}")
+    print(f"\nBest: {comparison['best_set']['parameters'].get('name', 'Unknown')}")
+    print(f"  Q = {comparison['best_set']['Q_total']:.3f}")
 
-print(f"\nWorst: {comparison['worst_set']['parameters'].get('name', 'Unknown')}")
-print(f"  Q = {comparison['worst_set']['Q_total']:.3f}")
+    print(f"\nWorst: {comparison['worst_set']['parameters'].get('name', 'Unknown')}")
+    print(f"  Q = {comparison['worst_set']['Q_total']:.3f}")

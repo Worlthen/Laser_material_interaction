@@ -17,8 +17,8 @@ This framework provides:
 
 ```bash
 # Clone repository
-git clone <repository-url>
-cd laser-processing-framework
+git clone <https://github.com/yiyubeier0-gif/laser_ablation.git>
+cd laser_ablation
 
 # Install dependencies
 pip install numpy scipy
@@ -471,20 +471,3 @@ If you use this framework in research, please cite:
 **Python Version:** 3.7+  
 **Dependencies:** numpy, scipy
 ```
-
----
-
-This completes all the major Python files for the comprehensive laser-material interaction framework. The framework is now fully functional with:
-
-1. ✅ Material database (14 materials)
-2. ✅ Thresholds database
-3. ✅ Physics calculations
-4. ✅ Regime classification
-5. ✅ Quality assessment
-6. ✅ Optimization routines
-7. ✅ Report generation
-8. ✅ Examples and demonstrations
-9. ✅ Command-line interface
-10. ✅ Complete documentation
-
-All files are production-ready and can be used immediately for laser processing analysis, optimization, and prediction. Would you like me to create any additional utility files or documentation?

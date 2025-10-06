@@ -10,6 +10,7 @@ Determines operating regime based on intensity, pulse duration, and material pro
 import numpy as np
 from typing import Dict, Tuple
 from enum import Enum
+from thresholds_database import ProcessingThresholds
 
 class ProcessingRegime(Enum):
     """Processing regime enumeration"""
@@ -25,7 +26,7 @@ class ProcessingRegime(Enum):
 def classify_regime(intensity: float,
                    pulse_duration: float,
                    material_props: dict,
-                   thresholds: dict) -> Dict:
+                   thresholds: ProcessingThresholds) -> Dict:
     """
     Classify processing regime based on parameters
     
@@ -60,7 +61,7 @@ def classify_regime(intensity: float,
     # INTENSITY-BASED CLASSIFICATION
     # ═══════════════════════════════════════════════════════════════════════
     
-    if intensity < thresholds['I_modification']:
+    if intensity < thresholds.I_modification:
         # SUB-THRESHOLD
         result['regime'] = ProcessingRegime.SUB_THRESHOLD
         result['regime_quality'] = 0.0
@@ -71,7 +72,7 @@ def classify_regime(intensity: float,
             'No processing effect'
         ]
         
-    elif intensity < thresholds['I_ablation']:
+    elif intensity < thresholds.I_ablation:
         # MODIFICATION WITHOUT REMOVAL
         result['regime'] = ProcessingRegime.MODIFICATION
         result['regime_quality'] = 0.2
@@ -82,7 +83,7 @@ def classify_regime(intensity: float,
             'Defect creation, bond breaking'
         ]
         
-    elif intensity < thresholds['I_damage']:
+    elif intensity < thresholds.I_damage:
         # ABLATION REGIME (temporal-dependent sub-classification)
         
         if pulse_duration < tau_e_phonon:
@@ -133,7 +134,7 @@ def classify_regime(intensity: float,
                 'Melt flow, resolidification'
             ]
     
-    elif intensity < thresholds['I_catastrophic']:
+    elif intensity < thresholds.I_catastrophic:
         # DAMAGE REGIME
         result['regime'] = ProcessingRegime.DAMAGE
         result['regime_quality'] = 0.3
@@ -163,9 +164,9 @@ def classify_regime(intensity: float,
     # TEMPORAL WARNINGS
     # ═══════════════════════════════════════════════════════════════════════
     
-    if pulse_duration > thresholds['tau_critical']:
+    if pulse_duration > thresholds.tau_critical:
         result['warnings'].append(
-            f"τ = {pulse_duration*1e12:.1f} ps > τ_critical = {thresholds['tau_critical']*1e12:.1f} ps"
+            f"τ = {pulse_duration*1e12:.1f} ps > τ_critical = {thresholds.tau_critical*1e12:.1f} ps"
         )
         result['warnings'].append("Damage likely - strongly recommend shorter pulses")
         result['regime_quality'] *= 0.5  # Severe penalty
@@ -260,8 +261,8 @@ def assess_processing_window_position(intensity: float,
         'recommendations': []
     }
     
-    I_abl = thresholds['I_ablation']
-    I_dam = thresholds['I_damage']
+    I_abl = thresholds.I_ablation
+    I_dam = thresholds.I_damage
     I_opt = np.sqrt(I_abl * I_dam)  # Geometric mean
     
     if intensity < I_abl:
@@ -525,15 +526,16 @@ if __name__ == "__main__":
     }
     
     # Mock thresholds
-    thresholds = {
-        'I_modification': 1e12,
-        'I_ablation': 1e13,
-        'I_damage': 1e14,
-        'I_catastrophic': 5e14,
-        'tau_critical': 10e-12,
-        'tau_optimal': (50e-15, 500e-15),
-        'clean_window_fs': (3e13, 1e15),
-    }
+    thresholds = ProcessingThresholds(
+        material_name='Fused Silica',
+        I_modification=1e12,
+        I_ablation=1e13,
+        I_damage=1e14,
+        I_catastrophic=5e14,
+        tau_critical=10e-12,
+        tau_optimal=(50e-15, 500e-15),
+        clean_window_fs=(3e13, 1e15),
+    )
     
     # Test cases
     test_cases = [

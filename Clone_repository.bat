@@ -1,2 +1,2 @@
-git clone <repository-url>
-cd laser-processing-framework
+git clone <https://github.com/yiyubeier0-gif/laser_ablation.git>
+cd laser_ablation

@@ -19,37 +19,31 @@ class MaterialProperties:
     # Electronic properties
     bandgap: float  # eV (0 for metals)
     refractive_index: float  # at 800 nm
-    
+
     # Optical properties (wavelength-dependent)
     absorption_coefficient: Dict[str, float]  # {wavelength_str: alpha [cm^-1]}
-    reflectivity: Dict[str, float] = field(default_factory=dict)  # {wavelength_str: R [0-1]}
-    
+
     # Thermal properties
     thermal_diffusivity: float  # m²/s
     thermal_conductivity: float  # W/(m·K)
     specific_heat: float  # J/(kg·K)
     density: float  # kg/m³
-    
+
     # Mechanical properties
     sound_velocity: float  # m/s
+
+    # Fields with default values moved to the end
+    reflectivity: Dict[str, float] = field(default_factory=dict)  # {wavelength_str: R [0-1]}
     youngs_modulus: Optional[float] = None  # Pa
     thermal_expansion_coeff: Optional[float] = None  # 1/K
-    
-    # Phase transition temperatures
     melting_temp: Optional[float] = None  # K
     boiling_temp: Optional[float] = None  # K
     decomposition_temp: Optional[float] = None  # K (for polymers)
-    
-    # Laser interaction parameters
     tau_e_phonon: float = 1e-12  # s (electron-phonon coupling time)
     incubation_parameter: float = 0.8  # S parameter (0.7-0.95 typical)
-    
-    # Nonlinear optics (if applicable)
     n2: Optional[float] = None  # m²/W (nonlinear refractive index)
     beta_TPA: Optional[float] = None  # m/W (two-photon absorption coefficient)
     multiphoton_cross_section: Optional[Dict[int, float]] = None  # {n_photon: sigma_n}
-    
-    # Notes
     notes: str = ""
 
 

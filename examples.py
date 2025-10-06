@@ -53,7 +53,7 @@ def example_1_basic_quality_assessment():
         intensity=intensity,
         material_name=material_name,
         material_props=material_props,
-        thresholds=thresholds.__dict__
+        thresholds=thresholds
     )
     
     # Display results
@@ -298,7 +298,7 @@ def example_7_regime_boundaries():
             intensity=I,
             material_name=material_name,
             material_props=material_props,
-            thresholds=thresholds.__dict__
+            thresholds=thresholds
         )
         
         print(f"{I:.1e} W/cm²      {result['regime']:<25} {result['Q_total']:.3f}")
@@ -319,7 +319,7 @@ def example_7_regime_boundaries():
             intensity=intensity,
             material_name=material_name,
             material_props=material_props,
-            thresholds=thresholds.__dict__
+            thresholds=thresholds
         )
         
         tau_str = f"{tau*1e15:.0f} fs" if tau < 1e-12 else f"{tau*1e12:.1f} ps" if tau < 1e-9 else f"{tau*1e9:.0f} ns"
@@ -374,7 +374,7 @@ def example_8_material_survey():
                 intensity=I_opt,
                 material_name=mat_name,
                 material_props=material_props,
-                thresholds=thresholds.__dict__
+                thresholds=thresholds
             )
             
             # Get main limitation
@@ -457,7 +457,7 @@ def example_10_troubleshooting():
         intensity=5e13,
         material_name='Glass',
         material_props=material_props,
-        thresholds=thresholds.__dict__
+        thresholds=thresholds
     )
     
     print(f"Quality: Q = {result['Q_total']:.3f} (POOR)")
@@ -480,7 +480,7 @@ def example_10_troubleshooting():
         intensity=5e13,
         material_name='Glass',
         material_props=material_props,
-        thresholds=thresholds.__dict__
+        thresholds=thresholds
     )
     
     print(f"Quality: Q = {result_corrected['Q_total']:.3f} (EXCELLENT)")

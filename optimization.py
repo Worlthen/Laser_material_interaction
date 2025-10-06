@@ -84,7 +84,7 @@ def optimize_parameters_grid_search(material_name: str,
                     intensity=intensity,
                     material_name=material_name,
                     material_props=material_props,
-                    thresholds=thresholds.__dict__,
+                    thresholds=thresholds,
                     feature_size=feature_size
                 )
                 
